@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import shutil
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,9 @@ def validate_config(raw):
         if not isinstance(subfolder, str):
             logger.warning("Skipping key %r: value must be a string", key)
             continue
+        if not subfolder:
+            logger.warning("Skipping key %r: subfolder name is empty", key)
+            continue
         if "/" in subfolder:
             logger.warning("Skipping key %r: subfolder %r contains '/'", key, subfolder)
             continue
@@ -45,8 +49,6 @@ def validate_config(raw):
 def make_dest_dir(src_path, subfolder):
     return os.path.join(os.path.dirname(src_path), subfolder)
 
-
-import shutil
 
 from gi.repository import Eog, Gio, GObject
 
@@ -86,7 +88,11 @@ class PhotoSortPlugin(GObject.GObject, Eog.WindowActivatable):
         if img is None:
             return
 
-        src = img.get_file().get_path()
+        file_obj = img.get_file()
+        if file_obj is None:
+            logger.warning("Image has no associated file, skipping move")
+            return
+        src = file_obj.get_path()
         if src is None:
             logger.warning("Image has no local path, skipping move")
             return

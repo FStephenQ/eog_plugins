@@ -87,6 +87,9 @@ class PhotoSortPlugin(GObject.GObject, Eog.WindowActivatable):
             return
 
         src = img.get_file().get_path()
+        if src is None:
+            logger.warning("Image has no local path, skipping move")
+            return
         if not img.is_file_writable():
             logger.warning("Image not writable, skipping move: %s", src)
             return

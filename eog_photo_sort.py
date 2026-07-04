@@ -59,7 +59,51 @@ class PhotoSortPlugin(GObject.GObject, Eog.WindowActivatable):
         self._actions = []  # list of (action_name, key) registered by this instance
 
     def do_activate(self):
-        pass  # implemented in Task 3
+        config = load_config()
+        app = Eog.Application.get_instance()
+        for key, subfolder in config.items():
+            action_name = "sort-to-{}".format(subfolder)
+            action = Gio.SimpleAction(name=action_name)
+            action.connect("activate", self._make_move_handler(subfolder))
+            self.window.add_action(action)
+            app.set_accels_for_action("win.{}".format(action_name), [key])
+            self._actions.append((action_name, key))
 
     def do_deactivate(self):
-        pass  # implemented in Task 3
+        app = Eog.Application.get_instance()
+        for action_name, _key in self._actions:
+            app.set_accels_for_action("win.{}".format(action_name), [])
+            self.window.remove_action(action_name)
+        self._actions.clear()
+
+    def _make_move_handler(self, subfolder):
+        def handler(action, param):
+            self._move_to(subfolder)
+        return handler
+
+    def _move_to(self, subfolder):
+        img = self.window.get_image()
+        if img is None:
+            return
+
+        src = img.get_file().get_path()
+        if not img.is_file_writable():
+            logger.warning("Image not writable, skipping move: %s", src)
+            return
+
+        dest_dir = make_dest_dir(src, subfolder)
+
+        store = self.window.get_store()
+        old_pos = store.get_pos_by_image(img)
+        next_img = store.get_image_by_pos(old_pos + 1)
+        if next_img is not None:
+            self.window.get_thumb_view().set_current_image(next_img, True)
+
+        try:
+            os.makedirs(dest_dir, exist_ok=True)
+            shutil.move(src, dest_dir)
+            logger.debug("Moved %s -> %s", src, dest_dir)
+        except Exception as e:
+            logger.error("Failed to move %s: %s", src, e)
+            if next_img is not None:
+                self.window.get_thumb_view().set_current_image(img, True)

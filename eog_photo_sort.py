@@ -44,3 +44,22 @@ def validate_config(raw):
 
 def make_dest_dir(src_path, subfolder):
     return os.path.join(os.path.dirname(src_path), subfolder)
+
+
+import shutil
+
+from gi.repository import Eog, Gio, GObject
+
+
+class PhotoSortPlugin(GObject.GObject, Eog.WindowActivatable):
+    window = GObject.property(type=Eog.Window)
+
+    def __init__(self):
+        GObject.GObject.__init__(self)
+        self._actions = []  # list of (action_name, key) registered by this instance
+
+    def do_activate(self):
+        pass  # implemented in Task 3
+
+    def do_deactivate(self):
+        pass  # implemented in Task 3

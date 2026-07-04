@@ -5,10 +5,41 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock
 
+# Create mock classes that can be inherited from without metaclass conflicts
+class MockGObjectMeta(type):
+    pass
+
+class MockGObject(metaclass=MockGObjectMeta):
+    def __init__(self):
+        pass
+
+class MockEogWindowActivatable(metaclass=MockGObjectMeta):
+    pass
+
 # Mock gi.repository before importing the plugin so gi is not required
-for mod in ['gi', 'gi.repository', 'gi.repository.GObject',
-            'gi.repository.Eog', 'gi.repository.Gio']:
-    sys.modules[mod] = MagicMock()
+gi_mock = MagicMock()
+gi_repo_mock = MagicMock()
+
+# Set up GObject mock with proper class
+gi_repo_mock.GObject = MagicMock()
+gi_repo_mock.GObject.GObject = MockGObject
+gi_repo_mock.GObject.property = lambda **kwargs: None
+
+# Set up Eog mock with proper class
+gi_repo_mock.Eog = MagicMock()
+gi_repo_mock.Eog.WindowActivatable = MockEogWindowActivatable
+gi_repo_mock.Eog.Window = MagicMock()
+
+# Set up Gio mock
+gi_repo_mock.Gio = MagicMock()
+
+gi_mock.repository = gi_repo_mock
+
+sys.modules['gi'] = gi_mock
+sys.modules['gi.repository'] = gi_repo_mock
+sys.modules['gi.repository.GObject'] = gi_repo_mock.GObject
+sys.modules['gi.repository.Eog'] = gi_repo_mock.Eog
+sys.modules['gi.repository.Gio'] = gi_repo_mock.Gio
 
 import eog_photo_sort
 
